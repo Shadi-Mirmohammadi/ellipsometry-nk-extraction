@@ -16,7 +16,7 @@ fprintf('n %.3f to %.3f, k %.3g to %.3g\n', min(nk.n), max(nk.n), min(nk.k), max
 
 %% Save
 writetable(nk, 'nk_extracted.csv');
-writetable(nk, 'nk_extracted.xlsx');
+writetable(nk, 'nk_extracted.xlsx', 'WriteMode', 'replacefile');   % the default keeps old rows below a shorter table
 fprintf('Saved nk_extracted.csv and nk_extracted.xlsx in %s\n', pwd);
 
 %% Plot
