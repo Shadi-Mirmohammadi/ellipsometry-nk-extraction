@@ -69,6 +69,18 @@ nk = verifyWarning(testCase, @() read_text('lambda_nm,n', [500 1.5; 600 1.4]), '
 verifyEqual(testCase, nk.k, [0; 0]);
 end
 
+function test_gaps_are_reported(testCase)
+nk = verifyWarning(testCase, @() read_text('lambda_nm,n,k', [500 1.5 0; 600 1.4 NaN; 700 1.4 0]), 'read_ellipsometry_export:gaps');
+verifyEqual(testCase, nk.lambda_nm, [500; 700]);
+end
+
+function test_extreme_uv_and_negative_eps2(testCase)
+nk = read_text('Wavelength (nm),n,k', [13.4 0.9 0.006; 13.5 0.9 0.006]);     % the unit is in the header
+verifyEqual(testCase, nk.lambda_nm, [13.4; 13.5]);
+nk = read_text('lambda_nm,eps1,eps2', [500 2.25 -0.02]);                      % noise around zero keeps its sign
+verifyEqual(testCase, (nk.n + 1i*nk.k)^2, 2.25 - 0.02i, 'AbsTol', 1e-12);
+end
+
 function test_unclear_files_stop(testCase)
 id = 'read_ellipsometry_export:';
 verifyError(testCase, @() read_text('point,n,k', [1 1.5 0; 2 1.4 0]), [id 'noAxis']);

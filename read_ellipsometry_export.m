@@ -39,7 +39,9 @@ else
     error('read_ellipsometry_export:noAxis', ...
           'No wavelength or energy column among: %s', strjoin(headers, ', '));
 end
-if median(lambda_nm, 'omitnan') < 50
+iAxis = [iNm iUm iA iE];                     % the column used is the first of these
+noUnit = ismember(names(iAxis(1)), {'lambda','wavelength','e','energy','photonenergy'});
+if noUnit && median(lambda_nm, 'omitnan') < 50
     error('read_ellipsometry_export:unit', ...
           'Median wavelength is %.2g nm. Write the unit in the header, for example "Wavelength (um)".', ...
           median(lambda_nm, 'omitnan'));
@@ -54,12 +56,10 @@ if ~isempty(iN) && ~isempty(iK)
     n = T{:, iN};
     k = T{:, iK};
 elseif ~isempty(iEps1) && ~isempty(iEps2)
-    % eps1 + i*eps2 = (n + i*k)^2, solved for n and k (always real, nonnegative k)
-    eps1 = T{:, iEps1};
-    eps2 = T{:, iEps2};
-    abse = sqrt(eps1.^2 + eps2.^2);
-    n = sqrt(max((abse + eps1)/2, 0));
-    k = sqrt(max((abse - eps1)/2, 0));
+    % eps1 + i*eps2 = (n + i*k)^2. MATLAB returns the root with n >= 0, so k has the sign of eps2.
+    N = sqrt(complex(T{:, iEps1}, T{:, iEps2}));
+    n = real(N);
+    k = imag(N);
 elseif ~isempty(iN)
     n = T{:, iN};
     k = zeros(size(n));
@@ -73,7 +73,12 @@ E_eV = hc_eVnm ./ lambda_nm;
 R = ((n-1).^2 + k.^2) ./ ((n+1).^2 + k.^2);
 
 nk = table(lambda_nm, E_eV, n, k, R);
-nk = nk(all(isfinite(nk{:, :}), 2), :);      % drops empty rows and a row with units
+complete = all(isfinite(nk{:, :}), 2);
+gaps = nnz(isfinite(lambda_nm) & ~complete);
+if gaps > 0
+    warning('read_ellipsometry_export:gaps', 'Left out %d rows with missing values.', gaps);
+end
+nk = nk(complete, :);                        % also drops empty rows and a row with units
 nk = sortrows(nk, 'lambda_nm');
 if isempty(nk)
     error('read_ellipsometry_export:empty', 'No rows with numbers in %s', infile);
