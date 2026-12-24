@@ -33,6 +33,7 @@ color = {'#257de0', '#f47230'};
 column = {'n', 'k', 'R'};
 label  = {'Refractive index n', 'Extinction coefficient k', 'Reflectance R (one surface)'};
 fig = figure('Position', [100 100 900 340]);
+if exist('theme', 'file'), theme(fig, 'light'); end      % R2025a and later follow the dark mode of the computer
 t = tiledlayout(fig, 1, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
 for j = 1:3
     nexttile
